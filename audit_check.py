@@ -34,8 +34,10 @@ all_files = ["index.html"] + [fn for fn, _ in keyword_configs] + trust_pages + [
     f"app/{p['slug']}.html" for p in products
 ]
 
-def extract_visible_text(html_str):
-    clean = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', html_str, flags=re.S | re.I)
+def extract_visible_body_text(html_str):
+    m = re.search(r'<body[^>]*>([\s\S]*?)</body>', html_str, re.I)
+    body = m.group(1) if m else html_str
+    clean = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', body, flags=re.S | re.I)
     text = re.sub(r'<[^>]+>', ' ', clean)
     return html.unescape(text)
 
@@ -45,8 +47,8 @@ print("==================================================")
 
 errors = []
 
-# 1. Check 2% Keyword Density
-print("\n--- CHECK 1: KEYWORD DENSITY (~2% OF TEXT) ---")
+# 1. Check 15x Natural Keyword Placement (Title, H1, H2, Visible Body >= 15)
+print("\n--- CHECK 1: KEYWORD SEO PLACEMENT (15x NATURAL PHRASES + TITLE/H1/H2) ---")
 targets = [("index.html", "plugineasy")] + keyword_configs + [
     (f"app/{p['slug']}.html", p["title"]) for p in products
 ]
@@ -56,17 +58,28 @@ for rel_path, kw in targets:
     full_path = os.path.join(BASE_DIR, rel_path.replace("/", os.sep))
     with open(full_path, "r", encoding="utf-8") as f:
         c = f.read()
-    vis = extract_visible_text(c)
-    total_w = len(vis.split())
-    kw_words = max(1, len(kw.split()))
+    vis = extract_visible_body_text(c)
     cnt = len(re.findall(re.escape(kw), vis, re.IGNORECASE))
-    density = (cnt * kw_words) / max(1, total_w) * 100.0
-    if 1.5 <= density <= 4.5 and cnt >= 2:
+    title_m = re.search(r'<title>([^<]*)</title>', c, re.I)
+    h1_m = re.search(r'<h1[^>]*>([\s\S]*?)</h1>', c, re.I)
+    h2_all = " ".join(re.findall(r'<h2[^>]*>([\s\S]*?)</h2>', c, re.I))
+    ok = True
+    if cnt < 15:
+        errors.append(f"{rel_path}: '{kw}' visible body count is {cnt} (expected >= 15)")
+        ok = False
+    if not title_m or kw.lower() not in html.unescape(title_m.group(1)).lower():
+        errors.append(f"{rel_path}: '{kw}' missing from <title>")
+        ok = False
+    if not h1_m or kw.lower() not in html.unescape(h1_m.group(1)).lower():
+        errors.append(f"{rel_path}: '{kw}' missing from <h1>")
+        ok = False
+    if kw.lower() not in html.unescape(h2_all).lower():
+        errors.append(f"{rel_path}: '{kw}' missing from <h2>")
+        ok = False
+    if ok:
         kw_passed += 1
-    else:
-        errors.append(f"{rel_path}: '{kw}' density {density:.2f}% (count={cnt}, words={total_w})")
 
-print(f"Keyword density check completed: {kw_passed}/{len(targets)} passed.")
+print(f"Keyword SEO placement check completed: {kw_passed}/{len(targets)} passed.")
 
 # 2. Check HTML Audits Across All Files
 print("\n--- CHECK 2: HTML SEO & AUDIT CHECKS ---")
@@ -92,8 +105,8 @@ for rel_path in all_files:
     # H2 Check
     h2s = re.findall(r'<h2[^>]*>([\s\S]*?)</h2>', content)
     if rel_path == "index.html" or any(rel_path == fn for fn, _ in keyword_configs) or rel_path.startswith("app/"):
-        if len(h2s) != 2:
-            errors.append(f"{rel_path}: Expected exactly 2 H2 tags, found {len(h2s)}")
+        if len(h2s) < 2:
+            errors.append(f"{rel_path}: Expected at least 2 H2 tags, found {len(h2s)}")
 
     # Image Alt Text Check
     imgs = re.findall(r'<img\s+[^>]*>', content)
