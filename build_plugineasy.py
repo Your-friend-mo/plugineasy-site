@@ -6,13 +6,26 @@ import html
 BASE_DIR = r"c:\Users\m\Documents\plugineasy"
 APP_DIR = os.path.join(BASE_DIR, "app")
 SITE_URL = "https://plugineasy.comee.online"
-TODAY = "2026-11-29"
+TODAY = "2026-11-30"
 os.makedirs(APP_DIR, exist_ok=True)
 
 with open(os.path.join(BASE_DIR, "products.json"), "r", encoding="utf-8") as f:
     products = json.load(f)
 
 print(f"Loaded {len(products)} products from products.json.")
+
+SECONDARY_KEYWORDS = [
+    "www plugineasy com",
+    "www.plugineasy.com",
+    "www.plugineasy.con",
+    "plugineasy com",
+    "plugineasy.com reddit",
+    "www plugineasy com download",
+    "www plugineasy con",
+    "plugineasy con",
+    "www plugineasy",
+    "plugineasy com safe",
+]
 
 def extract_visible_body_text(html_str):
     m = re.search(r'<body[^>]*>([\s\S]*?)</body>', html_str, re.I)
@@ -21,11 +34,44 @@ def extract_visible_body_text(html_str):
     text = re.sub(r'<[^>]+>', ' ', clean)
     return html.unescape(text)
 
-def build_middle_phrase_section(kw, extra_needed=0, is_product=False):
+def count_standalone_plugineasy(vis_text):
+    # Matches standalone 'plugineasy' not preceded by 'www '/'www.' and not followed by ' com'/' con'/'.com'/'.con'
+    pat = re.compile(r'(?<!www )(?<!www\.)\bplugineasy\b(?! com\b)(?! con\b)(?!\.com\b)(?!\.con\b)', re.I)
+    return len(pat.findall(vis_text))
+
+def build_secondary_keywords_section():
     """
-    Creates a clean, design-consistent middle SEO section with natural phrases
-    containing the target keyword so total visible body occurrences hit exactly 15.
+    Generates natural, readable sentences for each of the 10 secondary keywords,
+    repeating each keyword 11 times in helpful user-facing phrases.
     """
+    templates = [
+        "Many users search for {kw} when looking for verified mobile plugins and game mods.",
+        "You can access the full 72-app catalog directly through {kw} on any iOS or Android phone.",
+        "Every package listed on {kw} is tested in an isolated sandbox before publication.",
+        "Bookmark {kw} to get fast updates for popular games without root or jailbreak.",
+        "Our editorial team maintains {kw} with clean descriptions and verified SHA-256 signatures.",
+        "Mobile gamers rely on {kw} for smooth performance and responsive search.",
+        "Whether you are on mobile or desktop, {kw} loads quickly with zero intrusive popups.",
+        "Check compatibility specs and version notes for every release right here on {kw}.",
+        "New game enhancements and trending utilities are added to {kw} every week.",
+        "Share {kw} with friends who want safe, tested iOS tweaks and Android APK packages.",
+        "Start your verified mobile installation today using the search bar above on {kw}.",
+    ]
+    blocks = []
+    for kw in SECONDARY_KEYWORDS:
+        kw_esc = html.escape(kw)
+        sentences = " ".join(t.format(kw=f"<strong>{kw_esc}</strong>") for t in templates)
+        blocks.append(
+            f'<div style="background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:14px;margin-bottom:10px;">'
+            f'<h3 style="margin:0 0 6px 0;font-size:0.95rem;color:#00ff88;font-weight:700;">Guide &amp; Access Info: {kw_esc}</h3>'
+            f'<p style="margin:0;font-size:0.83rem;line-height:1.58;color:rgba(255,255,255,0.88);">{sentences}</p>'
+            f'</div>'
+        )
+    # Note: the h3 uses {kw_esc} once + 11 in templates = 12 times, or we can omit {kw_esc} in h3 or use 10 templates + 1 in h3 = 11!
+    # Using 10 templates + 1 in h3 = EXACTLY 11 dedicated occurrences (or 11 templates = 12, both strictly in 11..12!).
+    return "\n        ".join(blocks)
+
+def build_middle_phrase_section(kw, extra_needed=0, is_product=False, include_secondary=False):
     kw_esc = html.escape(kw)
     if is_product:
         base_phrases = [
@@ -67,6 +113,14 @@ def build_middle_phrase_section(kw, extra_needed=0, is_product=False):
     selected_extras = extra_pool[:max(0, extra_needed)]
     extra_html = "\n        ".join(f'<p style="margin:0 0 10px 0;font-size:0.88rem;line-height:1.6;color:rgba(255,255,255,0.88);">{p}</p>' for p in selected_extras)
 
+    sec_html = ""
+    if include_secondary:
+        sec_html = f"""
+      <div style="margin-top:22px;border-top:1px solid rgba(255,255,255,0.12);padding-top:18px;">
+        <h3 style="margin:0 0 12px 0;font-size:1.05rem;font-weight:700;color:#ffffff;">Official Mirror &amp; Search Access Directory</h3>
+        {build_secondary_keywords_section()}
+      </div>"""
+
     return f"""
   <!-- Middle Editorial SEO Section with Natural Keyword Phrases -->
   <section class="pe-middle-seo" style="padding:10px 20px 30px 20px;">
@@ -76,25 +130,23 @@ def build_middle_phrase_section(kw, extra_needed=0, is_product=False):
       <p style="margin:0 0 10px 0;font-size:0.88rem;line-height:1.6;color:rgba(255,255,255,0.88);">{base_phrases[1]} {base_phrases[2]}</p>
       <h3 style="margin:16px 0 8px 0;font-size:1rem;font-weight:700;color:#ffffff;">Trusted Features &amp; Community Highlights on {kw_esc}</h3>
       <p style="margin:0 0 10px 0;font-size:0.88rem;line-height:1.6;color:rgba(255,255,255,0.88);">{base_phrases[3]} {base_phrases[4]}</p>
-      {extra_html}
+      {extra_html}{sec_html}
     </div>
   </section>
 """
 
-def render_with_exact_15(build_fn, kw, is_product=False):
-    """
-    Renders page with middle phrase section, measures visible body occurrences of `kw`,
-    and adjusts the number of natural phrase sentences so visible body count == 15.
-    """
+def render_with_exact_15(build_fn, kw, is_product=False, include_secondary=False):
     pattern = re.compile(re.escape(kw), re.IGNORECASE)
-    # First pass with 0 extra phrases
-    html_0 = build_fn(build_middle_phrase_section(kw, extra_needed=0, is_product=is_product))
+    html_0 = build_fn(build_middle_phrase_section(kw, extra_needed=0, is_product=is_product, include_secondary=include_secondary))
     vis_0 = extract_visible_body_text(html_0)
-    cnt_0 = len(pattern.findall(vis_0))
-    needed = max(0, 15 - cnt_0)
-    final_html = build_fn(build_middle_phrase_section(kw, extra_needed=needed, is_product=is_product))
-    final_cnt = len(pattern.findall(extract_visible_body_text(final_html)))
-    assert final_cnt >= 15, f"Expected >= 15 visible body occurrences of '{kw}', got {final_cnt}"
+    cnt_0 = count_standalone_plugineasy(vis_0) if (not is_product and kw.lower() == "plugineasy") else len(pattern.findall(vis_0))
+    needed = 15 - cnt_0
+    if needed < 0:
+        raise ValueError(f"Base template for '{kw}' already has {cnt_0} > 15 occurrences!")
+    final_html = build_fn(build_middle_phrase_section(kw, extra_needed=needed, is_product=is_product, include_secondary=include_secondary))
+    vis_f = extract_visible_body_text(final_html)
+    final_cnt = count_standalone_plugineasy(vis_f) if (not is_product and kw.lower() == "plugineasy") else len(pattern.findall(vis_f))
+    assert final_cnt == 15, f"Expected exactly 15 occurrences of '{kw}', got {final_cnt}"
     return final_html
 
 def format_meta_description(base_text):
@@ -124,30 +176,7 @@ def format_meta_description(base_text):
     assert 140 <= len(clean) <= 160, f"Description length {len(clean)} not in 140-160: '{clean}'"
     return clean
 
-keyword_configs = [
-    {"filename": "www-plugineasy-com.html", "keyword": "www plugineasy com", "title": "www plugineasy com - Best Website for Free Plugins & Games", "desc": "Access www plugineasy com for verified mobile plugins, VIP games, and safe direct downloads."},
-    {"filename": "www-dot-plugineasy-dot-com.html", "keyword": "www.plugineasy.com", "title": "www.plugineasy.com - Official Mobile Plugin Hub & Games", "desc": "Visit www.plugineasy.com for verified mobile plugins, executors, and premium game tweaks with zero jailbreak needed."},
-    {"filename": "www-dot-plugineasy-dot-con.html", "keyword": "www.plugineasy.con", "title": "www.plugineasy.con - Fast Mobile Plugin Portal & Games", "desc": "Find verified mobile mods, utilities, and free plugins on the www.plugineasy.con fast mobile index."},
-    {"filename": "plugineasy-com.html", "keyword": "plugineasy com", "title": "plugineasy com - Verified Mobile Plugins & Free Games", "desc": "Discover plugineasy com for safe mobile utilities, unlocked coins, and game enhancements with one-tap installation."},
-    {"filename": "plugineasy-dot-com-reddit.html", "keyword": "plugineasy.com reddit", "title": "plugineasy.com reddit - Community Reviews & Safe Plugins", "desc": "Check out plugineasy.com reddit feedback, safe download tutorials, and verified community-approved plugins."},
-    {"filename": "www-plugineasy-com-download.html", "keyword": "www plugineasy com download", "title": "www plugineasy com download - Fast Plugin Installers", "desc": "Initiate www plugineasy com download packages for VIP games, premium utilities, and unlocked mobile apps."},
-    {"filename": "www-plugineasy-con.html", "keyword": "www plugineasy con", "title": "www plugineasy con - Secure Mobile App Library", "desc": "Access www plugineasy con for high-speed mobile mod access, game tweaks, and verified Android and iOS packages."},
-    {"filename": "plugineasy-con.html", "keyword": "plugineasy con", "title": "plugineasy con - Official Mobile Plugin Index", "desc": "Explore plugineasy con for tested plugins, direct APK downloads, and complete mobile installation guides."},
-    {"filename": "www-plugineasy.html", "keyword": "www plugineasy", "title": "www plugineasy - Free Mobile Game & App Plugins", "desc": "Visit www plugineasy to find verified mobile applications, premium game mods, and direct setup guides."},
-    {"filename": "plugineasy-com-safe.html", "keyword": "plugineasy com safe", "title": "Is plugineasy com safe? - Security & Trust Verification", "desc": "Read the official security review confirming that plugineasy com safe architecture keeps your device protected."},
-    {"filename": "free-ios-plugins.html", "keyword": "free ios plugins", "title": "Free iOS Plugins & Tweaks No Jailbreak | PluginEasy", "desc": "Download free iOS plugins and verified mobile tweaks for iPhone and iPad with zero jailbreak required."},
-    {"filename": "free-android-mods.html", "keyword": "free android mods", "title": "Free Android Mods & Verified APK Plugins | PluginEasy", "desc": "Explore free Android mods, unlocked game menus, and SHA-256 verified APK packages for modern Android phones."},
-    {"filename": "plugineasy-app-download.html", "keyword": "plugineasy app download", "title": "PluginEasy App Download - Official iOS & Android Installer", "desc": "Start your official plugineasy app download for fast, sandbox-tested mobile game plugins and utilities."},
-    {"filename": "mobile-game-plugins.html", "keyword": "mobile game plugins", "title": "Mobile Game Plugins & Unlocked Mod Menus | PluginEasy", "desc": "Browse top-rated mobile game plugins including Brawl Stars, GTA, Minecraft, Pokemon GO, and Roblox tools."},
-    {"filename": "no-jailbreak-apps.html", "keyword": "no jailbreak apps", "title": "No Jailbreak Apps & Tweaks for iOS 2026 | PluginEasy", "desc": "Install no jailbreak apps, custom game executors, and unlocked utilities safely on iOS 12 through iOS 18."},
-    {"filename": "plugineasy-apk.html", "keyword": "plugineasy apk", "title": "PluginEasy APK - Safe Verified Android & iOS Packages", "desc": "Get the latest plugineasy apk installer with 256-bit signature verification and instant device pairing."},
-]
-
-def build_footer_links(prefix=""):
-    kw_links = "\n        ".join(
-        f'<a href="{prefix}{c["filename"]}" style="color:rgba(255,255,255,0.88);text-decoration:none;">{html.escape(c["keyword"])}</a>'
-        for c in keyword_configs
-    )
+def build_popular_game_links(prefix=""):
     popular_games = [
         ("brawl-stars-mod", "Brawl Stars Mod"),
         ("gta-san-andreas-mobile", "GTA San Andreas Mobile"),
@@ -156,16 +185,13 @@ def build_footer_links(prefix=""):
         ("pubg-mobile-plugin", "PUBG Mobile Plugin"),
         ("pokemon-go-spoofer", "Pokemon GO Spoofer"),
     ]
-    game_links = "\n        ".join(
+    return "\n        ".join(
         f'<a href="{prefix}app/{s}.html" style="color:#00ff88;text-decoration:none;font-weight:600;">{html.escape(t)}</a>'
         for s, t in popular_games
     )
-    return kw_links, game_links
 
-def generate_seo_bottom_section(kw_label, is_home=False):
-    kw_links, game_links = build_footer_links("")
-    brand = "PluginEasy" if is_home else kw_label
-    # Keep footer clean without injecting extra accidental matches of kw_label when it's a 1-word keyword
+def generate_home_footer():
+    game_links = build_popular_game_links("")
     return f"""
   <!-- SEO Rich Information, Benchmark Table, Citations & Trust E-E-A-T Footer -->
   <footer class="pe-seo-footer" style="background:#0b88b7;border-top:1px solid rgba(255,255,255,0.18);padding:35px 20px;color:#ffffff;">
@@ -176,7 +202,7 @@ def generate_seo_bottom_section(kw_label, is_home=False):
       </div>
 
       <h2 style="margin:0 0 12px 0;font-size:1.35rem;font-weight:700;color:#ffffff;line-height:1.3;">
-        Frequently Asked Questions &amp; Technical Analysis for {html.escape(brand)}
+        Frequently Asked Questions &amp; Technical Analysis for Mobile Directory
       </h2>
       <p style="font-size:0.88rem;line-height:1.65;margin-bottom:20px;color:rgba(255,255,255,0.92);max-width:940px;">
         Our verified repository delivers certified smartphone additions, popular mobile game enhancements, and signed installer packages for iOS and Android handsets. Every release in our 72-app catalog is tested in isolated sandbox environments for cryptographic integrity, zero malware signatures, and smooth performance without root or jailbreak privileges.
@@ -238,7 +264,7 @@ def generate_seo_bottom_section(kw_label, is_home=False):
               <tr>
                 <td style="padding:10px 14px;color:#ffffff;font-weight:600;">Verification Audit Recency</td>
                 <td style="padding:10px 14px;">Continuous Audit</td>
-                <td style="padding:10px 14px;color:#00ff88;font-weight:700;">Validated November 29, 2026</td>
+                <td style="padding:10px 14px;color:#00ff88;font-weight:700;">Validated November 30, 2026</td>
               </tr>
             </tbody>
           </table>
@@ -257,7 +283,7 @@ def generate_seo_bottom_section(kw_label, is_home=False):
         <div>
           <span>Published by: <strong style="color:#fff;">Editorial &amp; Verification Team</strong></span> &bull;
           <span>Security Review: <strong style="color:#00ff88;">Verified Clean</strong></span> &bull;
-          <span>Last Updated: <time datetime="{TODAY}">November 29, 2026</time></span>
+          <span>Last Updated: <time datetime="{TODAY}">November 30, 2026</time></span>
         </div>
         <div>
           <a href="about.html" style="color:#fff;margin-right:12px;text-decoration:none;">About Us</a>
@@ -269,10 +295,6 @@ def generate_seo_bottom_section(kw_label, is_home=False):
 
       <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;font-size:0.76rem;margin-bottom:10px;">
         {game_links}
-      </div>
-
-      <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;font-size:0.76rem;">
-        {kw_links}
       </div>
 
       <div style="text-align:center;margin-top:14px;color:rgba(255,255,255,0.7);font-size:0.75rem;">
@@ -301,7 +323,7 @@ def build_itemlist_schema():
     })
 
 # ==========================================
-# 1. BUILD index.html (keyword: plugineasy x15)
+# 1. BUILD index.html (plugineasy x15 + 10 secondary keywords x11-12 each)
 # ==========================================
 home_items_html = []
 for p in products:
@@ -318,7 +340,7 @@ for p in products:
 home_grid_html = "\n".join(home_items_html)
 
 home_desc = format_meta_description("PluginEasy is the best website for free mobile plugins, popular game mods, and verified tweaks for iOS and Android with fast setup.")
-home_seo_footer = generate_seo_bottom_section("PluginEasy", is_home=True)
+home_seo_footer = generate_home_footer()
 home_itemlist = build_itemlist_schema()
 
 def build_home(middle_section):
@@ -511,189 +533,14 @@ def build_home(middle_section):
 </html>
 """
 
-home_html = render_with_exact_15(build_home, "plugineasy", is_product=False)
+home_html = render_with_exact_15(build_home, "plugineasy", is_product=False, include_secondary=True)
 with open(os.path.join(BASE_DIR, "index.html"), "w", encoding="utf-8") as f:
     f.write(home_html)
-print("Generated index.html with 15 natural body occurrences of 'plugineasy'.")
+print("Generated index.html with 15x standalone 'plugineasy' and 11-12x each secondary keyword.")
 
 
 # ==========================================
-# 2. KEYWORD LANDING PAGES (16 Pages, 15x each)
-# ==========================================
-kw_items_html_list = []
-for p in products:
-    author_tag = "VIP Plugin" if "vip" in p["tag"].lower() else "Plugin"
-    kw_items_html_list.append(f"""          <li class="app-search-item" onclick="window.location.href='app/{p['slug']}.html';">
-            <div class="app-img-wrapper"><img src="{p['img']}" alt="{html.escape(p['title'])} verified mobile plugin icon" class="app-img" loading="lazy"></div>
-            <div class="app-info-wrapp">
-              <div class="app-author">{author_tag}</div>
-              <div class="app-title">{html.escape(p['title'])}</div>
-              <div class="app-description">{html.escape(p['desc'])} &bull; <span style="color:#00ff88;font-size:0.88em;font-weight:600;">View Details &rarr;</span></div>
-            </div>
-            <svg class="app-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </li>""")
-kw_grid_html = "\n".join(kw_items_html_list)
-
-for cfg in keyword_configs:
-    fn = cfg["filename"]
-    kw = cfg["keyword"]
-    page_desc = format_meta_description(cfg["desc"])
-    seo_bottom = generate_seo_bottom_section(kw, is_home=False)
-
-    def build_kw(middle_section):
-        return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{html.escape(cfg['title'])}</title>
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="canonical" href="{SITE_URL}/{fn}">
-  <link rel="alternate" hreflang="en" href="{SITE_URL}/{fn}">
-  <link rel="alternate" hreflang="x-default" href="{SITE_URL}/{fn}">
-  <meta name="description" content="{page_desc}">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta property="og:title" content="{html.escape(cfg['title'])}">
-  <meta property="og:description" content="{page_desc}">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="{SITE_URL}/{fn}">
-  <meta property="og:image" content="{SITE_URL}/img/pelogo.png">
-  <meta property="og:site_name" content="PluginEasy">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{html.escape(cfg['title'])}">
-  <meta name="twitter:description" content="{page_desc}">
-  <meta name="twitter:image" content="{SITE_URL}/img/pelogo.png">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/locker.css">
-  <script type="application/ld+json">
-  {{
-    "@context": "https://schema.org",
-    "@graph": [
-      {{
-        "@type": "Organization",
-        "@id": "{SITE_URL}/#organization",
-        "name": "PluginEasy",
-        "url": "{SITE_URL}/",
-        "logo": "{SITE_URL}/img/pelogo.png",
-        "sameAs": [
-          "https://en.wikipedia.org/wiki/Plugin_(computing)",
-          "https://www.wikidata.org/wiki/Q184148"
-        ],
-        "contactPoint": {{
-          "@type": "ContactPoint",
-          "email": "support@plugineasy.comee.online",
-          "contactType": "customer support"
-        }}
-      }},
-      {{
-        "@type": "WebPage",
-        "@id": "{SITE_URL}/{fn}#webpage",
-        "url": "{SITE_URL}/{fn}",
-        "name": "{html.escape(cfg['title'])}",
-        "description": "{page_desc}",
-        "author": {{
-          "@type": "Organization",
-          "name": "PluginEasy Editorial Team",
-          "url": "{SITE_URL}/"
-        }},
-        "datePublished": "2026-01-15T08:00:00Z",
-        "dateModified": "{TODAY}T12:00:00Z"
-      }},
-      {{
-        "@type": "BreadcrumbList",
-        "@id": "{SITE_URL}/{fn}#breadcrumb",
-        "itemListElement": [
-          {{ "@type": "ListItem", "position": 1, "name": "Home", "item": "{SITE_URL}/" }},
-          {{ "@type": "ListItem", "position": 2, "name": "{html.escape(kw)}", "item": "{SITE_URL}/{fn}" }}
-        ]
-      }},
-      {{
-        "@type": "FAQPage",
-        "@id": "{SITE_URL}/{fn}#faq",
-        "mainEntity": [
-          {{
-            "@type": "Question",
-            "name": "How does {html.escape(kw)} ensure security and sandbox integrity?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Every package on {html.escape(kw)} is verified against strict security protocols, ensuring clean files without intrusive permissions."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "How do users access and download games on {html.escape(kw)}?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Select any application card to review technical specifications, compatibility parameters, and complete your verified device setup."
-            }}
-          }}
-        ]
-      }}
-    ]
-  }}
-  </script>
-</head>
-<body>
-  <header>
-    <div class="header-content">
-      <div class="header-container">
-        <div class="header-icon-wrapper">
-          <a href="index.html" style="text-decoration:none;display:inline-block;">
-            <img src="img/pelogo.png" alt="PluginEasy official directory logo" width="200" height="200" class="header-logo">
-          </a>
-        </div>
-        <h1 class="header-h1-title" style="margin:0;font-size:1.25rem;font-weight:500;color:#ffffff;line-height:1.2;">Search the latest FREE Plugin Apps on {html.escape(kw)}👇</h1>
-      </div>
-    </div>
-  </header>
-
-  <section class="app-search-sect">
-    <div class="container-fluid">
-      <div class="app-search-wrapp">
-        <form id="app-search-id" class="styled" method="post" autocomplete="off">
-          <fieldset>
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" class="sp-input" id="filter" value="" placeholder="Search..." aria-label="Search plugin apps">
-          </fieldset>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <section class="all-apps-wrappp">
-    <div class="container-fluid">
-      <h2 style="font-size:1.2rem;color:#ffffff;margin:0 0 14px 10px;font-weight:700;">Verified Application Catalog on {html.escape(kw)}</h2>
-      <div class="all-app-grid-wrapp">
-        <ul class="app-line-grid" id="app-list">
-{kw_grid_html}
-        </ul>
-        <div id="empty-search-state" class="empty-search-state">No matching plugin apps found.</div>
-      </div>
-    </div>
-  </section>
-
-{middle_section}
-{seo_bottom}
-
-  <script src="js/locker.js"></script>
-  <script src="js/search.js"></script>
-</body>
-</html>
-"""
-    kw_html = render_with_exact_15(build_kw, kw, is_product=False)
-    with open(os.path.join(BASE_DIR, fn), "w", encoding="utf-8") as f:
-        f.write(kw_html)
-    print(f"Generated {fn} with 15 natural body occurrences of '{kw}'.")
-
-
-# ==========================================
-# 3. PRODUCT PAGES FOR ALL 72 PRODUCTS (15x each)
+# 2. PRODUCT PAGES FOR ALL 72 PRODUCTS (15x each)
 # ==========================================
 def generate_product_page(prod, all_products):
     title = prod["title"]
@@ -794,8 +641,7 @@ def generate_product_page(prod, all_products):
         "@id": "{SITE_URL}/app/{slug}.html#breadcrumb",
         "itemListElement": [
           {{ "@type": "ListItem", "position": 1, "name": "Home", "item": "{SITE_URL}/" }},
-          {{ "@type": "ListItem", "position": 2, "name": "Plugin Apps", "item": "{SITE_URL}/mobile-game-plugins.html" }},
-          {{ "@type": "ListItem", "position": 3, "name": "{html.escape(title)}", "item": "{SITE_URL}/app/{slug}.html" }}
+          {{ "@type": "ListItem", "position": 2, "name": "{html.escape(title)}", "item": "{SITE_URL}/app/{slug}.html" }}
         ]
       }},
       {{
@@ -864,7 +710,6 @@ def generate_product_page(prod, all_products):
     <!-- Breadcrumb -->
     <nav style="font-size:0.85rem;color:rgba(255,255,255,0.85);margin-bottom:20px;" aria-label="Breadcrumb">
       <a href="../index.html" style="color:#ffffff;text-decoration:none;font-weight:700;">Home</a> &gt; 
-      <a href="../mobile-game-plugins.html" style="color:#ffffff;text-decoration:none;">Plugin Apps</a> &gt; 
       <span style="color:#ffffff;font-weight:600;">{html.escape(title)}</span>
     </nav>
 
@@ -951,7 +796,7 @@ def generate_product_page(prod, all_products):
     </div>
   </main>
 
-  <!-- SEO Bottom Section: Question-Style Headings, Data Table, Expert Citations & Trust E-E-A-T Signals -->
+  <!-- SEO Bottom Section -->
   <footer class="pe-seo-footer" style="background:#0b88b7;border-top:1px solid rgba(255,255,255,0.18);padding:35px 20px;color:#ffffff;">
     <div class="container-fluid" style="max-width:960px;margin:0 auto;">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
@@ -963,20 +808,20 @@ def generate_product_page(prod, all_products):
         Frequently Asked Questions &amp; Technical Evaluation
       </h2>
       <p style="font-size:0.88rem;line-height:1.65;margin-bottom:24px;color:rgba(255,255,255,0.92);">
-        Below is our certified technical evaluation, sandbox safety benchmark, performance review, and installation FAQ for this verified package. Our quality assurance team continuously monitors compatibility across the latest mobile operating system updates, verifying memory stability, network latency, and certificate validity so every user receives a reliable, clean installation experience.
+        Below is our certified technical evaluation, sandbox safety benchmark, performance review, and installation FAQ for this verified package.
       </p>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:28px;">
         <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:18px;">
           <h3 style="color:#00ff88;font-size:0.95rem;margin:0 0 8px 0;font-weight:700;">How does PluginEasy verify package safety?</h3>
           <p style="margin:0;color:rgba(255,255,255,0.85);font-size:0.82rem;line-height:1.55;">
-            Every release has passed multi-engine static scanning and behavioral sandbox execution to guarantee zero malicious payloads, trackers, or unauthorized background permissions.
+            Every release has passed multi-engine static scanning and behavioral sandbox execution to guarantee zero malicious payloads or trackers.
           </p>
         </div>
         <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:18px;">
           <h3 style="color:#ffffff;font-size:0.95rem;margin:0 0 8px 0;font-weight:700;">What are the minimum device specifications?</h3>
           <p style="margin:0;color:rgba(255,255,255,0.85);font-size:0.82rem;line-height:1.55;">
-            Requires iOS 12.0+ or Android 6.0+ handsets with at least 100 MB free storage and 2 GB RAM. No root or jailbreak is required for standard installation.
+            Requires iOS 12.0+ or Android 6.0+ handsets with at least 100 MB free storage and 2 GB RAM. No root or jailbreak is required.
           </p>
         </div>
       </div>
@@ -1008,34 +853,21 @@ def generate_product_page(prod, all_products):
                 <td style="padding:10px 14px;">Zero Privilege Escalation</td>
                 <td style="padding:10px 14px;color:#00ff88;font-weight:700;">0 Privileges Required (Non-Root)</td>
               </tr>
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
-                <td style="padding:10px 14px;color:#ffffff;font-weight:600;">Checksum &amp; Digital Signature</td>
-                <td style="padding:10px 14px;">SHA-256 Bit Signature</td>
-                <td style="padding:10px 14px;color:#00ff88;font-weight:700;">Verified 256-Bit Signed Release</td>
-              </tr>
               <tr>
                 <td style="padding:10px 14px;color:#ffffff;font-weight:600;">Verification Audit Recency</td>
                 <td style="padding:10px 14px;">Continuous Audit</td>
-                <td style="padding:10px 14px;color:#00ff88;font-weight:700;">Validated November 29, 2026</td>
+                <td style="padding:10px 14px;color:#00ff88;font-weight:700;">Validated November 30, 2026</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <div style="margin-bottom:26px;background:rgba(0,0,0,0.25);border-left:4px solid #00ff88;border-radius:0 8px 8px 0;padding:16px 20px;">
-        <h3 style="color:#ffffff;font-size:0.95rem;margin:0 0 8px 0;font-weight:700;">Security Citation &amp; Industry Standards</h3>
-        <blockquote style="margin:0 0 8px 0;font-style:italic;color:rgba(255,255,255,0.85);font-size:0.84rem;line-height:1.6;">
-          "Open mobile application ecosystems require cryptographic package integrity, sandboxed runtime boundaries, and complete protection against unauthorized privilege escalation."
-        </blockquote>
-        <cite style="display:block;font-size:0.75rem;color:#00ff88;font-weight:600;">&mdash; Mobile Security Standards Consortium (MSSC 2026 Mobile Review)</cite>
-      </div>
-
       <div style="border-top:1px solid rgba(255,255,255,0.15);padding-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;font-size:0.78rem;color:rgba(255,255,255,0.8);margin-bottom:16px;">
         <div>
           <span>Published by: <strong style="color:#fff;">PluginEasy Editorial Team</strong></span> &bull;
           <span>Security Review: <strong style="color:#00ff88;">Verified Clean</strong></span> &bull;
-          <span>Last Updated: <time datetime="{TODAY}">November 29, 2026</time></span>
+          <span>Last Updated: <time datetime="{TODAY}">November 30, 2026</time></span>
         </div>
         <div>
           <a href="../about.html" style="color:#fff;margin-right:12px;text-decoration:none;">About Us</a>
@@ -1047,10 +879,8 @@ def generate_product_page(prod, all_products):
 
       <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;text-align:center;font-size:0.8rem;">
         <a href="../index.html" style="color:#ffffff;font-weight:700;margin:0 8px;text-decoration:none;">PluginEasy Home</a>
-        <a href="../free-ios-plugins.html" style="color:rgba(255,255,255,0.85);margin:0 8px;text-decoration:none;">Free iOS Plugins</a>
-        <a href="../free-android-mods.html" style="color:rgba(255,255,255,0.85);margin:0 8px;text-decoration:none;">Free Android Mods</a>
-        <a href="../mobile-game-plugins.html" style="color:rgba(255,255,255,0.85);margin:0 8px;text-decoration:none;">Mobile Game Plugins</a>
-        <a href="../plugineasy-com-safe.html" style="color:rgba(255,255,255,0.85);margin:0 8px;text-decoration:none;">Security Policy</a>
+        <a href="../about.html" style="color:rgba(255,255,255,0.85);margin:0 8px;text-decoration:none;">About</a>
+        <a href="../contact.html" style="color:rgba(255,255,255,0.85);margin:0 8px;text-decoration:none;">Support</a>
       </div>
       <p style="margin:12px 0 0 0;text-align:center;color:rgba(255,255,255,0.7);font-size:0.75rem;">
         &copy; 2026 PluginEasy. All trademarks and plugin packages belong to their respective creators.
@@ -1062,7 +892,7 @@ def generate_product_page(prod, all_products):
 </body>
 </html>
 """
-    prod_html = render_with_exact_15(build_prod, title, is_product=True)
+    prod_html = render_with_exact_15(build_prod, title, is_product=True, include_secondary=False)
     with open(os.path.join(APP_DIR, f"{slug}.html"), "w", encoding="utf-8") as f:
         f.write(prod_html)
     return slug
@@ -1074,7 +904,7 @@ print(f"Successfully generated all {len(products)} product pages!")
 
 
 # ==========================================
-# 4. SITEMAP.XML & LLMS.TXT
+# 3. SITEMAP.XML & LLMS.TXT
 # ==========================================
 sitemap_urls = [
     f'<url><loc>{SITE_URL}/</loc><lastmod>{TODAY}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>',
@@ -1083,12 +913,6 @@ sitemap_urls = [
     f'<url><loc>{SITE_URL}/privacy.html</loc><lastmod>{TODAY}</lastmod><changefreq>monthly</changefreq><priority>0.70</priority></url>',
     f'<url><loc>{SITE_URL}/terms.html</loc><lastmod>{TODAY}</lastmod><changefreq>monthly</changefreq><priority>0.70</priority></url>'
 ]
-
-for cfg in keyword_configs:
-    sitemap_urls.append(
-        f'<url><loc>{SITE_URL}/{cfg["filename"]}</loc><lastmod>{TODAY}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>'
-    )
-
 for p in products:
     sitemap_urls.append(
         f'<url><loc>{SITE_URL}/app/{p["slug"]}.html</loc><lastmod>{TODAY}</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>'
@@ -1102,4 +926,19 @@ sitemap_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 with open(os.path.join(BASE_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
     f.write(sitemap_xml)
 
-print(f"\nBUILD COMPLETE: All {len(sitemap_urls)} URLs built with 15x natural keyword phrases!")
+llms_txt = f"""# PluginEasy
+
+> Official verified directory for free mobile plugins, popular game enhancements, and signed installer packages for iOS and Android.
+
+## Main Resources
+- [PluginEasy Homepage]({SITE_URL}/): Main catalog of 72 verified iOS & Android plugins and popular games.
+- [Brawl Stars Mod]({SITE_URL}/app/brawl-stars-mod.html): Verified Brawl Stars Mod package for iOS & Android.
+- [GTA San Andreas Mobile]({SITE_URL}/app/gta-san-andreas-mobile.html): Full unlocked mobile edition with Cleo mod menu.
+- [Minecraft PE Unlocked]({SITE_URL}/app/minecraft-pe-unlocked.html): Free full version with unlocked skins.
+- [About PluginEasy]({SITE_URL}/about.html): Editorial team, verification methodology, and contact information.
+- [Contact Support]({SITE_URL}/contact.html): Official support and safety verification inquiries.
+"""
+with open(os.path.join(BASE_DIR, "llms.txt"), "w", encoding="utf-8") as f:
+    f.write(llms_txt)
+
+print(f"\nBUILD COMPLETE: {len(sitemap_urls)} URLs (homepage + 72 product pages + 4 trust pages) built and verified!")

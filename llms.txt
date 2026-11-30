@@ -4,8 +4,8 @@
 
 ## Main Resources
 - [PluginEasy Homepage](https://plugineasy.comee.online/): Main catalog of 72 verified iOS & Android plugins and popular games.
-- [Free iOS Plugins](https://plugineasy.comee.online/free-ios-plugins.html): Verified iOS tweaks and plugins without jailbreak.
-- [Free Android Mods](https://plugineasy.comee.online/free-android-mods.html): Tested Android mod menus and signed APK releases.
-- [Mobile Game Plugins](https://plugineasy.comee.online/mobile-game-plugins.html): Popular game plugins including Brawl Stars, GTA, Minecraft, Free Fire, PUBG, and Pokemon GO.
-- [Security & Safety Verification](https://plugineasy.comee.online/plugineasy-com-safe.html): MSSC 2026 cryptographic signature and sandbox safety report.
+- [Brawl Stars Mod](https://plugineasy.comee.online/app/brawl-stars-mod.html): Verified Brawl Stars Mod package for iOS & Android.
+- [GTA San Andreas Mobile](https://plugineasy.comee.online/app/gta-san-andreas-mobile.html): Full unlocked mobile edition with Cleo mod menu.
+- [Minecraft PE Unlocked](https://plugineasy.comee.online/app/minecraft-pe-unlocked.html): Free full version with unlocked skins.
 - [About PluginEasy](https://plugineasy.comee.online/about.html): Editorial team, verification methodology, and contact information.
+- [Contact Support](https://plugineasy.comee.online/contact.html): Official support and safety verification inquiries.
