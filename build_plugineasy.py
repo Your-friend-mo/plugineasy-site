@@ -329,7 +329,7 @@ home_items_html = []
 for p in products:
     author_tag = "VIP Plugin" if "vip" in p["tag"].lower() else "Plugin"
     home_items_html.append(f"""          <li class="app-search-item" data-app-title="{html.escape(p['title'])}" data-app-slug="{p['slug']}">
-            <div class="app-img-wrapper"><img src="{p['img']}" alt="{html.escape(p['title'])} verified mobile plugin icon" class="app-img" loading="lazy"></div>
+            <div class="app-img-wrapper"><img src="{p['img']}?v=2" alt="{html.escape(p['title'])} verified mobile plugin icon" class="app-img" loading="lazy"></div>
             <div class="app-info-wrapp">
               <div class="app-author">{author_tag}</div>
               <div class="app-title">{html.escape(p['title'])}</div>
@@ -563,7 +563,7 @@ def generate_product_page(prod, all_products):
     related_html_list = []
     for r in related:
         related_html_list.append(f"""        <a href="{r['slug']}.html" style="display:flex;align-items:center;gap:12px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:12px;text-decoration:none;">
-          <img src="../{r['img']}" alt="{html.escape(r['title'])} plugin icon" style="width:46px;height:46px;border-radius:10px;object-fit:cover;">
+          <img src="../{r['img']}?v=2" alt="{html.escape(r['title'])} plugin icon" style="width:46px;height:46px;border-radius:10px;object-fit:cover;">
           <div style="flex:1;min-width:0;">
             <div style="color:#ffffff;font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{html.escape(r['title'])}</div>
             <div style="color:rgba(255,255,255,0.75);font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{html.escape(r['desc'])}</div>
@@ -716,7 +716,7 @@ def generate_product_page(prod, all_products):
     <!-- Product Hero Card -->
     <div style="background:#15151e;border:1px solid rgba(0,255,136,0.3);border-radius:18px;padding:28px;box-shadow:0 15px 40px rgba(0,0,0,0.5);margin-bottom:28px;">
       <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;">
-        <img src="../{img}" alt="{html.escape(title)} verified application release icon" style="width:100px;height:100px;border-radius:20px;border:2px solid rgba(0,255,136,0.4);object-fit:cover;box-shadow:0 8px 25px rgba(0,0,0,0.5);">
+        <img src="../{img}?v=2" alt="{html.escape(title)} verified application release icon" style="width:100px;height:100px;border-radius:20px;border:2px solid rgba(0,255,136,0.4);object-fit:cover;box-shadow:0 8px 25px rgba(0,0,0,0.5);">
         <div style="flex:1;min-width:260px;">
           <div style="display:inline-block;background:rgba(0,255,136,0.15);color:#00ff88;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:5px;margin-bottom:8px;border:1px solid rgba(0,255,136,0.3);">
             {html.escape(tag)} &bull; VERIFIED RELEASE
